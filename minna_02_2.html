@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>集まりの出欠メモ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px 14px 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 17px;
+      line-height: 1.65;
+      color: #f1f5f9;
+      background-color: #1e2430;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .app-header {
+      margin-bottom: 16px;
+    }
+
+    .app-title {
+      font-size: 24px;
+      line-height: 1.35;
+      margin: 0 0 6px;
+      color: #ffffff;
+    }
+
+    .app-lead {
+      font-size: 16px;
+      margin: 0;
+      color: #cbd5e1;
+    }
+
+    /* いつも上のほうに表示する人数集計パネル */
+    .summary-panel {
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      background-color: #283142;
+      border: 2px solid #60a5fa;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .summary-heading {
+      font-size: 16px;
+      font-weight: bold;
+      margin: 0 0 10px;
+      color: #f8fafc;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .count-box {
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .count-box.attend {
+      background-color: #19422d;
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .count-box.absent {
+      background-color: #472127;
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .count-box.pending {
+      background-color: #333e52;
+      border-color: #94a3b8;
+      color: #e2e8f0;
+    }
+
+    .count-label {
+      display: block;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .count-number {
+      display: block;
+      font-size: 24px;
+      font-weight: bold;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .section-card {
+      background-color: #283142;
+      border: 1px solid #3f4c63;
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .section-title {
+      font-size: 19px;
+      margin: 0 0 14px;
+      color: #ffffff;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #f1f5f9;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      font-size: 17px;
+      line-height: 1.5;
+      padding: 11px 13px;
+      border: 2px solid #52627d;
+      border-radius: 10px;
+      background-color: #191f2b;
+      color: #f8fafc;
+      font-family: inherit;
+    }
+
+    input[type="text"]::placeholder,
+    textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #93c5fd;
+      background-color: #161b26;
+    }
+
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .add-row input[type="text"] {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-primary {
+      background-color: #3b82f6;
+      color: #ffffff;
+      border-color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background-color: #2563eb;
+    }
+
+    .btn-secondary {
+      background-color: #374359;
+      color: #f8fafc;
+      border-color: #64748b;
+    }
+
+    .btn-secondary:hover {
+      background-color: #465570;
+    }
+
+    .helper-note {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin: 8px 0 0;
+    }
+
+    .member-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .member-item {
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background-color: #202836;
+    }
+
+    .member-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .member-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .member-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffffff;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .btn-delete {
+      background-color: #3b1e24;
+      color: #fecaca;
+      border-color: #f87171;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .btn-delete:hover {
+      background-color: #52252e;
+    }
+
+    .status-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .status-btn {
+      min-height: 44px;
+      padding: 8px 6px;
+      font-size: 16px;
+      background-color: #2d3748;
+      color: #e2e8f0;
+      border-color: #64748b;
+    }
+
+    .status-btn:hover {
+      background-color: #3b475c;
+    }
+
+    .status-btn.active-attend {
+      background-color: #15803d;
+      color: #ffffff;
+      border-color: #4ade80;
+    }
+
+    .status-btn.active-absent {
+      background-color: #b91c1c;
+      color: #ffffff;
+      border-color: #f87171;
+    }
+
+    .status-btn.active-pending {
+      background-color: #475569;
+      color: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    .empty-msg {
+      color: #cbd5e1;
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .summary-text-area {
+      min-height: 150px;
